@@ -1,0 +1,63 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}Корзина — BagShop{% endblock %}
+
+{% block content %}
+<h1>Корзина</h1>
+
+{% if items %}
+    <div class="cart-layout">
+
+        <!-- Список товаров -->
+        <div class="cart-items">
+            {% for item in items %}
+                <div class="cart-item">
+                    {% if item.image %}
+                        <img src="/media/{{ item.image }}" alt="{{ item.name }}" class="cart-item-img">
+                    {% else %}
+                        <div class="cart-item-img-placeholder">👜</div>
+                    {% endif %}
+
+                    <div class="cart-item-info">
+                        <a href="{% url 'bag_detail' item.bag_id %}" class="cart-item-name">{{ item.name }}</a>
+                        <p class="cart-item-meta">{{ item.manufacturer_name }}</p>
+                        <p class="cart-item-price">{{ item.price }} ₽ / шт.</p>
+
+                        <form method="post" action="{% url 'cart_update' item.id %}" class="qty-form">
+                            {% csrf_token %}
+                            <label>Кол-во:</label>
+                            <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="99">
+                            <button type="submit" class="btn-small">Обновить</button>
+                        </form>
+                    </div>
+
+                    <div class="cart-item-total">
+                        <strong>{{ item.subtotal }} ₽</strong>
+                        <a href="{% url 'cart_remove' item.id %}" class="btn-remove" 
+                           onclick="return confirm('Удалить товар из корзины?')">✕</a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Итог -->
+        <div class="cart-summary">
+            <h3>Итого</h3>
+            <div class="summary-row">
+                <span>Сумма:</span>
+                <strong>{{ total }} ₽</strong>
+            </div>
+            <a href="{% url 'checkout' %}" class="btn-primary btn-full">Оформить заказ</a>
+            <a href="{% url 'catalog' %}" class="btn-outline btn-full" style="margin-top:8px; display:block; text-align:center;">
+                Продолжить покупки
+            </a>
+        </div>
+
+    </div>
+{% else %}
+    <div class="empty-state">
+        <p>🛒 Корзина пуста</p>
+        <a href="{% url 'catalog' %}" class="btn-primary">Перейти в каталог</a>
+    </div>
+{% endif %}
+{% endblock %}

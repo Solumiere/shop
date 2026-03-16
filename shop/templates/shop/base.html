@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BagShop — Интернет-магазин сумок{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'shop/css/style.css' %}">
+</head>
+<body>
+
+<header class="header">
+    <div class="container header-inner">
+        <a href="{% url 'catalog' %}" class="logo">👜 BagShop</a>
+
+        <nav class="nav">
+            <a href="{% url 'catalog' %}">Каталог</a>
+
+            {% if request.session.custom_user_id %}
+                <a href="{% url 'cart' %}" class="cart-link">
+                    🛒 Корзина
+                    {% if cart_count > 0 %}
+                        <span class="badge">{{ cart_count }}</span>
+                    {% endif %}
+                </a>
+               
+                <a href="{% url 'order_history' %}">Мои заказы</a>
+                <a href="{% url 'profile' %}">{{ request.session.custom_user_name }}</a>
+                {% if request.session.custom_is_staff %}
+                    <a href="/admin/" class="btn-admin">⚙ Админ</a>
+                {% endif %}
+                <a href="{% url 'logout' %}" class="btn-outline">Выйти</a>
+            {% else %}
+                <a href="{% url 'login' %}">Войти</a>
+                <a href="{% url 'register' %}" class="btn-primary">Регистрация</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+
+<main class="main">
+    <div class="container">
+        {% if messages %}
+            {% for msg in messages %}
+                <div class="alert {% if msg.tags == 'error' %}alert-error{% else %}alert-success{% endif %}">
+                    {{ msg }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </div>
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <p>© 2026 BagShop — Интернет-магазин сумок &nbsp;|&nbsp; Иркутск</p>
+    </div>
+</footer>
+
+<script src="{% static 'shop/js/main.js' %}"></script>
+</body>
+</html>

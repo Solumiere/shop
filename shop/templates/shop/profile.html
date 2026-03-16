@@ -1,0 +1,58 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}Профиль — BagShop{% endblock %}
+
+{% block content %}
+<h1>Личный кабинет</h1>
+
+<div class="profile-layout">
+
+    <!-- Форма редактирования -->
+    <div class="profile-form-box">
+        <h3>Мои данные</h3>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="form-group">
+                    <label>{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <p class="form-error">{{ field.errors.0 }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn-primary">Сохранить</button>
+        </form>
+    </div>
+
+    <!-- Последние заказы -->
+    <div class="profile-orders-box">
+        <h3>Последние заказы</h3>
+        {% if recent_orders %}
+            <table class="order-table">
+                <thead>
+                    <tr><th>№</th><th>Дата</th><th>Статус</th><th>Сумма</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for order in recent_orders %}
+                        <tr>
+                            <td>{{ order.id }}</td>
+                            <td>{{ order.date_orders }}</td>
+                            <td><span class="status-badge status-{{ order.status }}">{{ order.status_label }}</span></td>
+                            <td>{{ order.total_price }} ₽</td>
+                            <td><a href="{% url 'order_detail' order.id %}" class="btn-small">→</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <a href="{% url 'order_history' %}" class="btn-outline" style="margin-top:10px;display:inline-block;">
+                Все заказы
+            </a>
+        {% else %}
+            <p>Заказов ещё нет.</p>
+            <a href="{% url 'catalog' %}" class="btn-primary">В каталог</a>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

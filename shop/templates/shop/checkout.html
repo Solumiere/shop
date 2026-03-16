@@ -1,0 +1,272 @@
+{% extends 'shop/base.html' %}
+{% block title %}Оформление заказа — BagShop{% endblock %}
+
+{% block content %}
+<h1>Оформление заказа</h1>
+
+<div class="checkout-layout">
+
+    <!-- Состав заказа -->
+    <div class="checkout-items">
+        <h3>📦 Ваш заказ</h3>
+        {% for item in items %}
+            <div class="checkout-item">
+                <div class="checkout-item-left">
+                    {% if item.image %}
+                        <img src="/media/{{ item.image }}" alt="{{ item.name }}">
+                    {% else %}
+                        <span class="checkout-item-icon">👜</span>
+                    {% endif %}
+                    <div>
+                        <div class="checkout-item-name">{{ item.name }}</div>
+                        <div class="checkout-item-meta">{{ item.manufacturer_name }}</div>
+                    </div>
+                </div>
+                <div class="checkout-item-right">
+                    <span>{{ item.quantity }} шт.</span>
+                    <strong>{{ item.subtotal }} ₽</strong>
+                </div>
+            </div>
+        {% endfor %}
+        <div class="checkout-total">
+            <span>Итого к оплате:</span>
+            <strong>{{ total }} ₽</strong>
+        </div>
+    </div>
+
+    <!-- Форма -->
+    <div class="checkout-form">
+        <h3>🚚 Данные доставки</h3>
+        <form method="post" id="orderForm">
+            {% csrf_token %}
+
+            <!-- Адрес -->
+            <div class="form-section-title">Адрес доставки</div>
+
+            <div class="form-group">
+                <label>Город <span class="req">*</span></label>
+                <input type="text" name="city" id="city"
+                       placeholder="Иркутск" required>
+            </div>
+
+            <div class="form-group">
+                <label>Улица <span class="req">*</span></label>
+                <input type="text" name="street" id="street"
+                       placeholder="ул. Ленина" required>
+            </div>
+
+            <div class="addr-row">
+                <div class="form-group">
+                    <label>Дом <span class="req">*</span></label>
+                    <input type="text" name="house" id="house"
+                           placeholder="1А" required>
+                </div>
+                <div class="form-group">
+                    <label>Квартира</label>
+                    <input type="text" name="flat" id="flat"
+                           placeholder="42">
+                </div>
+            </div>
+
+            <!-- Кнопка карты -->
+            <button type="button" id="mapToggle" class="btn-map">
+                🗺 Выбрать адрес на карте
+            </button>
+
+            <!-- Карта -->
+            <div id="mapBlock" style="display:none;">
+                <div id="map"></div>
+                <p class="map-hint">🖱 Нажмите на карту — поля заполнятся автоматически</p>
+                <div id="mapAddress"></div>
+            </div>
+
+            <!-- Скрытое поле с полным адресом -->
+            <input type="hidden" name="addresses" id="addresses">
+
+            <!-- Дата и время -->
+            <div class="form-section-title" style="margin-top:20px;">Дата и время доставки</div>
+
+            <div class="addr-row">
+                <div class="form-group">
+                    <label>Дата <span class="req">*</span></label>
+                    <input type="date" name="delivery_date" id="delivery_date" required>
+                </div>
+                <div class="form-group">
+                    <label>Время <span class="req">*</span></label>
+                    <select name="delivery_time" required>
+                        <option value="">Выберите</option>
+                        <option value="09:00–12:00">09:00 – 12:00</option>
+                        <option value="12:00–15:00">12:00 – 15:00</option>
+                        <option value="15:00–18:00">15:00 – 18:00</option>
+                        <option value="18:00–21:00">18:00 – 21:00</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Комментарий -->
+            <div class="form-group">
+                <label>Комментарий к заказу</label>
+                <textarea name="comment" rows="2"
+                    placeholder="Код домофона, позвонить за час..."></textarea>
+            </div>
+
+            {% if messages %}
+                {% for msg in messages %}
+                    <p class="form-error">{{ msg }}</p>
+                {% endfor %}
+            {% endif %}
+
+            <button type="submit" class="btn-primary btn-full" style="margin-top:16px;font-size:16px;padding:14px;">
+                ✔ Подтвердить заказ на {{ total }} ₽
+            </button>
+        </form>
+    </div>
+
+</div>
+
+<!-- Leaflet (карта без ключа) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+.form-section-title {
+    font-weight: 700;
+    font-size: 14px;
+    color: #5a3a1a;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #f0e8dc;
+}
+.req { color: #e74c3c; }
+.addr-row { display: flex; gap: 12px; }
+.addr-row .form-group { flex: 1; }
+
+.checkout-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+.checkout-item-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.checkout-item-left img {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+.checkout-item-icon { font-size: 32px; }
+.checkout-item-name { font-weight: 600; font-size: 14px; }
+.checkout-item-meta { font-size: 12px; color: #888; }
+.checkout-item-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    font-size: 14px;
+    color: #666;
+}
+.checkout-item-right strong { color: #8b5e3c; font-size: 15px; }
+.checkout-total {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 16px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #8b5e3c;
+    padding-top: 12px;
+    border-top: 2px solid #e8d8c4;
+}
+
+.btn-map {
+    width: 100%;
+    padding: 9px;
+    margin-bottom: 12px;
+    background: #f9f0e6;
+    border: 1px dashed #c4a882;
+    border-radius: 7px;
+    color: #8b5e3c;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.btn-map:hover { background: #f0e0cc; }
+
+#map {
+    width: 100%;
+    height: 260px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    margin-bottom: 6px;
+}
+.map-hint { font-size: 12px; color: #888; margin-bottom: 4px; }
+#mapAddress { font-size: 13px; color: #555; min-height: 18px; }
+</style>
+
+<script>
+// Минимальная дата — завтра
+const tomorrow = new Date();
+tomorrow.setDate(tomorrow.getDate() + 1);
+document.getElementById('delivery_date').min = tomorrow.toISOString().split('T')[0];
+
+// Карта
+let map = null;
+let marker = null;
+
+document.getElementById('mapToggle').addEventListener('click', function () {
+    const block = document.getElementById('mapBlock');
+    const open  = block.style.display === 'none';
+    block.style.display = open ? 'block' : 'none';
+    this.textContent   = open ? '✕ Закрыть карту' : '🗺 Выбрать адрес на карте';
+
+    if (open && !map) {
+        map = L.map('map').setView([52.2978, 104.2964], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        map.on('click', function (e) {
+            if (marker) marker.remove();
+            marker = L.marker(e.latlng).addTo(map);
+
+            fetch(`https://nominatim.openstreetmap.org/reverse?lat=${e.latlng.lat}&lon=${e.latlng.lng}&format=json&accept-language=ru`)
+                .then(r => r.json())
+                .then(data => {
+                    const a = data.address || {};
+                    if (a.city || a.town || a.village)
+                        document.getElementById('city').value   = a.city || a.town || a.village;
+                    if (a.road)
+                        document.getElementById('street').value = a.road;
+                    if (a.house_number)
+                        document.getElementById('house').value  = a.house_number;
+                    document.getElementById('mapAddress').textContent = '📍 ' + data.display_name;
+                });
+        });
+    }
+
+    if (open && map) setTimeout(() => map.invalidateSize(), 100);
+});
+
+// Собрать адрес перед отправкой
+document.getElementById('orderForm').addEventListener('submit', function (e) {
+    const city   = document.getElementById('city').value.trim();
+    const street = document.getElementById('street').value.trim();
+    const house  = document.getElementById('house').value.trim();
+    const flat   = document.getElementById('flat').value.trim();
+
+    if (!city || !street || !house) {
+        e.preventDefault();
+        alert('Заполните город, улицу и дом!');
+        return;
+    }
+
+    let full = `г. ${city}, ${street}, д. ${house}`;
+    if (flat) full += `, кв. ${flat}`;
+    document.getElementById('addresses').value = full;
+});
+</script>
+{% endblock %}

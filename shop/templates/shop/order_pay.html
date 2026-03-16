@@ -1,0 +1,84 @@
+{% extends 'shop/base.html' %}
+{% block title %}Оплата заказа №{{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-box" style="width:480px;">
+        <h2>💳 Оплата заказа №{{ order.id }}</h2>
+
+        <div style="background:#f9f5f0;border-radius:8px;padding:16px;margin-bottom:20px;">
+            {% for item in items %}
+                <div style="display:flex;justify-content:space-between;padding:6px 0;
+                            border-bottom:1px solid #f0e8dc;font-size:14px;">
+                    <span>{{ item.bag_name }} × {{ item.quantity }}</span>
+                    <strong>{{ item.subtotal }} ₽</strong>
+                </div>
+            {% endfor %}
+            <div style="display:flex;justify-content:space-between;margin-top:12px;
+                        font-size:18px;font-weight:700;color:#8b5e3c;">
+                <span>Итого:</span>
+                <span>{{ order.total_price }} ₽</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Номер карты</label>
+            <input type="text" id="cardNum" placeholder="0000 0000 0000 0000" maxlength="19">
+        </div>
+        <div style="display:flex;gap:12px;">
+            <div class="form-group" style="flex:1;">
+                <label>Срок действия</label>
+                <input type="text" id="cardExp" placeholder="ММ/ГГ" maxlength="5">
+            </div>
+            <div class="form-group" style="flex:1;">
+                <label>CVV</label>
+                <input type="password" id="cardCvv" placeholder="***" maxlength="3">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Имя на карте</label>
+            <input type="text" id="cardName" placeholder="IVAN IVANOV"
+                   style="text-transform:uppercase;">
+        </div>
+
+        <form method="post" id="payForm">
+            {% csrf_token %}
+            <button type="submit" class="btn-primary btn-full"
+                    style="font-size:16px;padding:14px;margin-top:8px;"
+                    onclick="return validateCard()">
+                💳 Оплатить {{ order.total_price }} ₽
+            </button>
+        </form>
+
+        <a href="{% url 'order_detail' order.id %}" class="btn-outline btn-full"
+           style="margin-top:10px;display:block;text-align:center;">Отмена</a>
+
+        <p style="font-size:12px;color:#aaa;text-align:center;margin-top:12px;">
+            🔒 Защищённое соединение. Данные карты не сохраняются.
+        </p>
+    </div>
+</div>
+
+<script>
+document.getElementById('cardNum').addEventListener('input', function() {
+    let v = this.value.replace(/\D/g,'').substring(0,16);
+    this.value = v.match(/.{1,4}/g)?.join(' ') || v;
+});
+document.getElementById('cardExp').addEventListener('input', function() {
+    let v = this.value.replace(/\D/g,'').substring(0,4);
+    if (v.length >= 2) v = v.substring(0,2) + '/' + v.substring(2);
+    this.value = v;
+});
+function validateCard() {
+    const num  = document.getElementById('cardNum').value.replace(/\s/g,'');
+    const exp  = document.getElementById('cardExp').value;
+    const cvv  = document.getElementById('cardCvv').value;
+    const name = document.getElementById('cardName').value.trim();
+    if (num.length !== 16) { alert('Введите корректный номер карты (16 цифр)'); return false; }
+    if (exp.length !== 5)  { alert('Введите срок действия ММ/ГГ'); return false; }
+    if (cvv.length !== 3)  { alert('Введите CVV (3 цифры)'); return false; }
+    if (!name)             { alert('Введите имя держателя карты'); return false; }
+    return true;
+}
+</script>
+{% endblock %}

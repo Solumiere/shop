@@ -1,0 +1,167 @@
+{% extends 'shop/base.html' %}
+{% block title %}Заказ №{{ order.id }} — BagShop{% endblock %}
+
+{% block content %}
+<a href="{% url 'order_history' %}" class="back-link">← К истории заказов</a>
+
+<div class="order-detail-box">
+
+    <!-- Шапка -->
+    <div class="order-header">
+        <div>
+            <h1>Заказ №{{ order.id }}</h1>
+            <p class="order-date">Оформлен: {{ order.date_orders }}</p>
+        </div>
+        <span class="status-badge status-{{ order.status }} status-big">{{ status_label }}</span>
+    </div>
+
+    <!-- Прогресс -->
+    {% if order.status != 'cancelled' and order.status != 'returned' %}
+    <div class="order-progress">
+        <div class="progress-steps">
+
+            <div class="progress-step active">
+                <div class="step-dot"></div>
+                <div class="step-label">Новый</div>
+            </div>
+
+            <div class="progress-line {% if order.status == 'confirmed' or order.status == 'paid' or order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}active{% endif %}"></div>
+
+            <div class="progress-step {% if order.status == 'confirmed' or order.status == 'paid' or order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}active{% endif %}">
+                <div class="step-dot"></div>
+                <div class="step-label">Подтверждён</div>
+            </div>
+
+            <div class="progress-line {% if order.status == 'paid' or order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}active{% endif %}"></div>
+
+            <div class="progress-step {% if order.status == 'paid' or order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}active{% endif %}">
+                <div class="step-dot"></div>
+                <div class="step-label">Оплачен</div>
+            </div>
+
+            <div class="progress-line {% if order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}active{% endif %}"></div>
+
+            <div class="progress-step {% if order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}active{% endif %}">
+                <div class="step-dot"></div>
+                <div class="step-label">В обработке</div>
+            </div>
+
+            <div class="progress-line {% if order.status == 'shipped' or order.status == 'delivered' %}active{% endif %}"></div>
+
+            <div class="progress-step {% if order.status == 'shipped' or order.status == 'delivered' %}active{% endif %}">
+                <div class="step-dot"></div>
+                <div class="step-label">Отправлен</div>
+            </div>
+
+            <div class="progress-line {% if order.status == 'delivered' %}active{% endif %}"></div>
+
+            <div class="progress-step {% if order.status == 'delivered' %}active{% endif %}">
+                <div class="step-dot"></div>
+                <div class="step-label">Доставлен</div>
+            </div>
+
+        </div>
+    </div>
+    {% endif %}
+
+    {% if order.status == 'cancelled' %}
+        <div class="alert alert-error">❌ Заказ отменён</div>
+    {% elif order.status == 'returned' %}
+        <div class="alert alert-error">↩ Оформлен возврат</div>
+    {% endif %}
+
+    <!-- Инфо-карточки -->
+    <div class="order-info-grid">
+        <div class="order-info-card">
+            <div class="info-icon">📍</div>
+            <div>
+                <div class="info-label">Адрес доставки</div>
+                <div class="info-value">{{ order.addresses }}</div>
+            </div>
+        </div>
+        <div class="order-info-card">
+            <div class="info-icon">💰</div>
+            <div>
+                <div class="info-label">Итого</div>
+                <div class="info-value price-color">{{ order.total_price }} ₽</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Состав заказа -->
+    <h3 style="margin-bottom:14px;">Состав заказа</h3>
+    <table class="order-table">
+        <thead>
+            <tr>
+                <th>Товар</th>
+                <th>Количество</th>
+                <th>Цена</th>
+                <th>Сумма</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+                <tr>
+                    <td>
+                        {% if item.image %}
+                            <img src="/media/{{ item.image }}"
+                                 style="width:40px;height:40px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:8px;">
+                        {% endif %}
+                        {{ item.bag_name }}
+                    </td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.price_at_order }} ₽</td>
+                    <td><strong>{{ item.subtotal }} ₽</strong></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if order.status == 'new' %}
+<div class="order-actions">
+    <p style="font-size:13px;color:#888;margin-bottom:12px;">
+        Оплатите заказ или отмените если передумали.
+    </p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <a href="{% url 'order_pay' order.id %}" class="btn-primary" style="padding:10px 22px;">
+            💳 Оплатить {{ order.total_price }} ₽
+        </a>
+        <form method="post" action="{% url 'order_cancel' order.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-danger-outline"
+                    onclick="return confirm('Отменить заказ №{{ order.id }}?')">
+                ✕ Отменить заказ
+            </button>
+        </form>
+    </div>
+</div>
+{% endif %}
+</div>
+
+<style>
+.order-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px; }
+.order-date { color:#888; font-size:14px; margin-top:4px; }
+.status-big { font-size:14px; padding:6px 16px; }
+
+.order-progress { margin-bottom:28px; overflow-x:auto; }
+.progress-steps { display:flex; align-items:center; min-width:500px; }
+.progress-step { display:flex; flex-direction:column; align-items:center; gap:6px; }
+.step-dot { width:16px; height:16px; border-radius:50%; background:#ddd; border:2px solid #ccc; }
+.progress-step.active .step-dot { background:#8b5e3c; border-color:#8b5e3c; }
+.step-label { font-size:11px; color:#aaa; white-space:nowrap; }
+.progress-step.active .step-label { color:#8b5e3c; font-weight:600; }
+.progress-line { flex:1; height:3px; background:#ddd; margin-bottom:20px; }
+.progress-line.active { background:#8b5e3c; }
+
+.order-info-grid { display:flex; gap:16px; margin-bottom:24px; flex-wrap:wrap; }
+.order-info-card { display:flex; align-items:flex-start; gap:12px; background:#fdf8f3; border:1px solid #f0e8dc; border-radius:10px; padding:16px 20px; flex:1; min-width:200px; }
+.info-icon { font-size:24px; }
+.info-label { font-size:12px; color:#888; margin-bottom:4px; }
+.info-value { font-size:15px; font-weight:600; color:#333; }
+.price-color { color:#8b5e3c !important; font-size:20px !important; }
+
+.order-actions { margin-top:24px; padding-top:20px; border-top:1px solid #f0f0f0; }
+.btn-danger-outline { padding:10px 22px; border:2px solid #c0392b; border-radius:7px; color:#c0392b; background:transparent; cursor:pointer; font-size:14px; font-weight:600; transition:all 0.2s; }
+.btn-danger-outline:hover { background:#c0392b; color:#fff; }
+</style>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}Мои заказы — BagShop{% endblock %}
+
+{% block content %}
+<h1>История заказов</h1>
+
+{% if orders %}
+    <table class="order-table">
+        <thead>
+            <tr>
+                <th>№</th>
+                <th>Дата</th>
+                <th>Статус</th>
+                <th>Адрес</th>
+                <th>Сумма</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+                <tr>
+                    <td>{{ order.id }}</td>
+                    <td>{{ order.date_orders }}</td>
+                    <td><span class="status-badge status-{{ order.status }}">{{ order.status_label }}</span></td>
+                    <td>{{ order.addresses }}</td>
+                    <td>{{ order.total_price }} ₽</td>
+                    <td><a href="{% url 'order_detail' order.id %}" class="btn-small">Подробнее</a></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <div class="empty-state">
+        <p>📦 У вас ещё нет заказов.</p>
+        <a href="{% url 'catalog' %}" class="btn-primary">Перейти в каталог</a>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Каталог сумок — BagShop{% endblock %}
+
+{% block content %}
+<div class="page-title">
+    <h1>Каталог сумок</h1>
+    <p>Найдите идеальную сумку для вашего образа</p>
+</div>
+
+<div class="catalog-layout">
+
+    <!-- Фильтры (левая панель) -->
+    <aside class="filters">
+        <h3>Фильтры</h3>
+        <form method="get" action="{% url 'catalog' %}">
+
+            <div class="filter-group">
+                <label>Поиск</label>
+                <input type="text" name="q" value="{{ q }}" placeholder="Название сумки...">
+            </div>
+
+            <div class="filter-group">
+                <label>Вид сумки</label>
+                <select name="type">
+                    <option value="">Все виды</option>
+                    {% for t in types %}
+                        <option value="{{ t.id }}" {% if selected_type == t.id|stringformat:"s" %}selected{% endif %}>
+                            {{ t.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Материал</label>
+                <select name="material">
+                    <option value="">Все материалы</option>
+                    {% for m in materials %}
+                        <option value="{{ m.id }}" {% if selected_material == m.id|stringformat:"s" %}selected{% endif %}>
+                            {{ m.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Производитель</label>
+                <select name="manufacturer">
+                    <option value="">Все бренды</option>
+                    {% for mn in manufacturers %}
+                        <option value="{{ mn.id }}" {% if selected_manufacturer == mn.id|stringformat:"s" %}selected{% endif %}>
+                            {{ mn.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Цена (₽)</label>
+                <div class="price-range">
+                    <input type="number" name="price_min" value="{{ price_min }}" placeholder="От">
+                    <span>—</span>
+                    <input type="number" name="price_max" value="{{ price_max }}" placeholder="До">
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <label>Сортировка</label>
+                <select name="sort">
+                    <option value="">По умолчанию</option>
+                    <option value="price_asc"  {% if sort == 'price_asc'  %}selected{% endif %}>Цена ↑</option>
+                    <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Цена ↓</option>
+                    <option value="name"       {% if sort == 'name'       %}selected{% endif %}>По названию</option>
+                    <option value="new"        {% if sort == 'new'        %}selected{% endif %}>Новинки</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn-primary btn-full">Применить</button>
+            <a href="{% url 'catalog' %}" class="btn-outline btn-full" style="margin-top:8px; display:block; text-align:center;">
+                Сбросить
+            </a>
+        </form>
+    </aside>
+
+    <!-- Список товаров -->
+    <section class="products">
+        {% if bags %}
+            <div class="product-grid">
+                {% for bag in bags %}
+                    <div class="product-card">
+                        <a href="{% url 'bag_detail' bag.id %}">
+                            {% if bag.image %}
+                                <img src="/media/{{ bag.image }}" alt="{{ bag.name }}" class="product-img">
+                            {% else %}
+                                <div class="product-img-placeholder">👜</div>
+                            {% endif %}
+                        </a>
+                        <div class="product-info">
+                            <a href="{% url 'bag_detail' bag.id %}" class="product-name">{{ bag.name }}</a>
+                            <p class="product-meta">{{ bag.manufacturer_name }} · {{ bag.type_name }}</p>
+                            <p class="product-meta">{{ bag.material_name }}</p>
+                            <div class="product-footer">
+                                <span class="price">{{ bag.price }} ₽</span>
+                                <a href="{% url 'cart_add' bag.id %}" class="btn-small">В корзину</a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>😔 Товары не найдены. Попробуйте изменить фильтры.</p>
+                <a href="{% url 'catalog' %}" class="btn-primary">Показать все</a>
+            </div>
+        {% endif %}
+    </section>
+
+</div>
+{% endblock %}

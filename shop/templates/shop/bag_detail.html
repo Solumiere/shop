@@ -1,0 +1,121 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}{{ bag.name }} — BagShop{% endblock %}
+
+{% block content %}
+<a href="{% url 'catalog' %}" class="back-link">← Назад в каталог</a>
+
+<div class="detail-layout">
+
+    <!-- Фото товара -->
+    <div class="detail-image">
+        {% if bag.image %}
+            <img src="/media/{{ bag.image }}" alt="{{ bag.name }}">
+        {% else %}
+            <div class="img-placeholder-large">👜</div>
+        {% endif %}
+    </div>
+
+    <!-- Информация о товаре -->
+    <div class="detail-info">
+        <h1>{{ bag.name }}</h1>
+
+        {% if rating_info.avg_rating %}
+            <div class="rating">
+                <span class="stars">★ {{ rating_info.avg_rating }}</span>
+                <span class="rating-cnt">({{ rating_info.cnt }} отзывов)</span>
+            </div>
+        {% endif %}
+
+        <div class="price-big">{{ bag.price }} ₽</div>
+
+        {% if bag.quantity > 0 %}
+            <p class="in-stock">✔ В наличии: {{ bag.quantity }} шт.</p>
+        {% else %}
+            <p class="out-stock">✖ Нет в наличии</p>
+        {% endif %}
+
+        <!-- Характеристики -->
+        <table class="characteristics">
+            <tr><td>Вид</td><td>{{ bag.type_name }}</td></tr>
+            <tr><td>Материал</td><td>{{ bag.material_name }}</td></tr>
+            <tr><td>Производитель</td><td>{{ bag.manufacturer_name }} ({{ bag.manufacturer_country }})</td></tr>
+            {% if bag.release_year %}
+                <tr><td>Год выпуска</td><td>{{ bag.release_year }}</td></tr>
+            {% endif %}
+            {% if bag.clasp_type %}
+                <tr><td>Застёжка</td><td>{{ bag.clasp_type }}</td></tr>
+            {% endif %}
+            {% if colors %}
+                <tr>
+                    <td>Цвета</td>
+                    <td>
+                        {% for c in colors %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                    </td>
+                </tr>
+            {% endif %}
+        </table>
+
+        {% if bag.quantity > 0 %}
+            <a href="{% url 'cart_add' bag.id %}" class="btn-primary btn-large">🛒 Добавить в корзину</a>
+        {% endif %}
+
+        {% if bag.description %}
+            <div class="description">
+                <h3>Описание</h3>
+                <p>{{ bag.description }}</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Отзывы -->
+<div class="reviews-section">
+    <h2>Отзывы</h2>
+
+    {% if review_form %}
+        <div class="review-form-block">
+            <h3>Оставить отзыв</h3>
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label>{{ review_form.rating.label }}</label>
+                    {{ review_form.rating }}
+                </div>
+                <div class="form-group">
+                    <label>{{ review_form.comment.label }}</label>
+                    {{ review_form.comment }}
+                </div>
+                {% if review_form.errors %}
+                    {% for error in review_form.non_field_errors %}
+                        <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                {% endif %}
+                <button type="submit" class="btn-primary">Отправить отзыв</button>
+            </form>
+        </div>
+    {% elif user_review %}
+        <div class="alert alert-success">Вы уже оставили отзыв на этот товар.</div>
+    {% elif not request.session.custom_user_id %}
+        <p><a href="{% url 'login' %}">Войдите</a>, чтобы оставить отзыв.</p>
+    {% endif %}
+
+    {% if reviews %}
+        {% for r in reviews %}
+            <div class="review-card">
+                <div class="review-header">
+                    <strong>{{ r.user_name }} {{ r.user_surname }}</strong>
+                    <span class="review-rating">★ {{ r.rating }}</span>
+                    <span class="review-date">{{ r.date_created }}</span>
+                </div>
+                {% if r.comment %}
+                    <p class="review-comment">{{ r.comment }}</p>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <p class="no-reviews">Отзывов пока нет. Будьте первым!</p>
+    {% endif %}
+</div>
+{% endblock %}

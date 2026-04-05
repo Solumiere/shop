@@ -86,22 +86,3 @@ document.querySelectorAll('input[name="phone"]').forEach(function(input) {
         this.value = val;
     });
 });
-// Только буквы в полях имени и фамилии
-document.querySelectorAll('input[name="name"], input[name="surname"]').forEach(function(input) {
-    input.addEventListener('input', function() {
-        this.value = this.value.replace(/[^а-яёА-ЯЁa-zA-Z\-\s]/g, '');
-    });
-});
-
-// Автоформат телефона
-document.querySelectorAll('input[name="phone"]').forEach(function(input) {
-    input.addEventListener('focus', function() {
-        if (!this.value) this.value = '+7';
-    });
-    input.addEventListener('input', function() {
-        let val = this.value.replace(/[^\d+]/g, '');
-        if (!val.startsWith('+7')) val = '+7' + val.replace(/\D/g, '');
-        if (val.length > 12) val = val.slice(0, 12);
-        this.value = val;
-    });
-});

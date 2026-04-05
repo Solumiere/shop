@@ -3,33 +3,101 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}BagShop — Интернет-магазин сумок{% endblock %}</title>
+    <title>{% block title %}SventyBag — Интернет-магазин сумок{% endblock %}</title>
     {% load static %}
     <link rel="stylesheet" href="{% static 'shop/css/style.css' %}">
+    <style>
+        .header {
+            background: linear-gradient(135deg, #1a0a00 0%, #2c1500 60%, #3d1f00 100%);
+            border-bottom: 1px solid rgba(196, 152, 90, 0.3);
+            box-shadow: 0 2px 20px rgba(0,0,0,0.4);
+            padding: 0;
+        }
+        .header-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+            padding: 0 32px;
+        }
+        .logo {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            background: linear-gradient(90deg, #e8b87a, #c4922a, #f0d080);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-decoration: none;
+            font-family: Georgia, serif;
+            text-transform: uppercase;
+        }
+        .nav {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav a {
+            color: #c9b49a;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            padding: 8px 14px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .nav a:hover {
+            color: #f0d080;
+            background: rgba(255,255,255,0.07);
+        }
+        .nav .btn-primary {
+            background: linear-gradient(135deg, #c4922a, #e8b87a);
+            color: #1a0a00 !important;
+            font-weight: 700;
+            padding: 8px 18px;
+            border-radius: 6px;
+            -webkit-text-fill-color: #1a0a00;
+        }
+        .nav .btn-primary:hover {
+            background: linear-gradient(135deg, #e8b87a, #f0d080);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(196,146,42,0.4);
+        }
+        .nav .btn-admin {
+            background: transparent;
+            border: 1px solid rgba(196,152,90,0.5);
+            color: #e8b87a !important;
+            -webkit-text-fill-color: #e8b87a;
+            font-weight: 600;
+            padding: 7px 16px;
+            border-radius: 6px;
+        }
+        .nav .btn-admin:hover {
+            border-color: #e8b87a;
+            background: rgba(196,152,90,0.1);
+        }
+        .cart-link {
+            position: relative;
+        }
+    </style>
 </head>
 <body>
 
 <header class="header">
     <div class="container header-inner">
-        <a href="{% url 'catalog' %}" class="logo">👜 BagShop</a>
+        <a href="{% url 'catalog' %}" class="logo">SventyBag</a>
 
         <nav class="nav">
             <a href="{% url 'catalog' %}">Каталог</a>
 
             {% if request.session.custom_user_id %}
-                <a href="{% url 'cart' %}" class="cart-link">
-                    🛒 Корзина
-                    {% if cart_count > 0 %}
-                        <span class="badge">{{ cart_count }}</span>
-                    {% endif %}
-                </a>
-               
+                <a href="{% url 'cart' %}" class="cart-link">Корзина</a>
                 <a href="{% url 'order_history' %}">Мои заказы</a>
-                <a href="{% url 'profile' %}">{{ request.session.custom_user_name }}</a>
+                <a href="{% url 'profile' %}">Профиль</a>
                 {% if request.session.custom_is_staff %}
-                    <a href="/admin/" class="btn-admin">⚙ Админ</a>
+                    <a href="/admin/" class="btn-admin">Админ</a>
                 {% endif %}
-                <a href="{% url 'logout' %}" class="btn-outline">Выйти</a>
             {% else %}
                 <a href="{% url 'login' %}">Войти</a>
                 <a href="{% url 'register' %}" class="btn-primary">Регистрация</a>
@@ -54,7 +122,7 @@
 
 <footer class="footer">
     <div class="container">
-        <p>© 2026 BagShop — Интернет-магазин сумок &nbsp;|&nbsp; Иркутск</p>
+        <p>© 2026 SventyBag — Интернет-магазин сумок &nbsp;|&nbsp; Иркутск</p>
     </div>
 </footer>
 

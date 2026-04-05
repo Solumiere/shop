@@ -108,6 +108,9 @@
                                  style="width:40px;height:40px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:8px;">
                         {% endif %}
                         {{ item.bag_name }}
+                        {% if item.color_name %}
+                            <span style="font-size:12px;color:#888;margin-left:6px;">({{ item.color_name }})</span>
+                        {% endif %}
                     </td>
                     <td>{{ item.quantity }}</td>
                     <td>{{ item.price_at_order }} ₽</td>

@@ -58,8 +58,9 @@ def bag_detail(request, bag_id):
     if not bag:
         messages.error(request, 'Товар не найден.')
         return redirect('catalog')
-    colors      = db.get_bag_colors(bag_id)
-    reviews     = db.get_bag_reviews(bag_id)
+    colors       = db.get_bag_colors(bag_id)
+    color_images = db.get_bag_color_images(bag_id)
+    reviews      = db.get_bag_reviews(bag_id)
     rating_info = db.get_bag_avg_rating(bag_id)
     user_id     = _get_user_id(request)
     user_review = db.get_user_review(user_id, bag_id) if user_id else None
@@ -75,9 +76,12 @@ def bag_detail(request, bag_id):
             return redirect('bag_detail', bag_id=bag_id)
         else:
             review_form = form
+    import json
     return render(request, 'shop/bag_detail.html', {
-        'bag': bag, 'colors': colors, 'reviews': reviews,
-        'rating_info': rating_info,
+        'bag': bag, 'colors': colors,
+        'color_images': color_images,
+        'color_images_json': json.dumps(color_images),
+        'reviews': reviews, 'rating_info': rating_info,
         'review_form': review_form, 'user_review': user_review,
     })
 
@@ -99,9 +103,15 @@ def cart_add(request, bag_id):
     if not bag:
         messages.error(request, 'Товар не найден.')
         return redirect('catalog')
-    db.basket_add_item(user_id, bag_id)
+    color_id   = request.GET.get('color_id') or request.POST.get('color_id')
+    color_id   = int(color_id) if color_id else None
+    color_name = request.GET.get('color_name') or request.POST.get('color_name') or ''
+    db.basket_add_item(user_id, bag_id, color_id)
     db.log_action('cart_add', _get_ip(request), user_id)
-    messages.success(request, f'«{bag["name"]}» добавлена в корзину.')
+    label = f'«{bag["name"]}»'
+    if color_name:
+        label += f' ({color_name})'
+    messages.success(request, f'{label} добавлена в корзину.')
     return redirect(request.META.get('HTTP_REFERER', 'catalog'))
 
 def cart_remove(request, item_id):
@@ -155,7 +165,10 @@ def checkout(request):
             if comment: full_address += f'. Комментарий: {comment}'
             order_id = db.create_order(user_id, full_address, total)
             for item in items:
-                db.create_order_item(order_id, item['bag_id'], item['quantity'], item['price'])
+                db.create_order_item(
+                    order_id, item['bag_id'], item['quantity'], item['price'],
+                    color_id=item.get('color_id'), color_name=item.get('color_name')
+                )
             db.basket_clear(user_id)
             db.log_action('checkout', _get_ip(request), user_id, price=total)
             messages.success(request, f'Заказ №{order_id} оформлен!')

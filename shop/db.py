@@ -147,10 +147,31 @@ def get_bag_by_id(bag_id):
 
 def get_bag_colors(bag_id):
     return _query("""
-        SELECT c.name FROM color c
+        SELECT c.id, c.name FROM color c
         JOIN bag_has_color bc ON c.id = bc.color_id
         WHERE bc.bag_id = %s
     """, [bag_id])
+    
+def get_bag_color_images(bag_id):
+    """
+    Возвращает фото сгруппированные по цветам.
+    Формат: {color_id: {'color_name': str, 'images': [url, ...]}}
+    """
+    rows = _query("""
+        SELECT bci.color_id, c.name AS color_name, bci.image, bci.sort_order
+        FROM bag_color_image bci
+        JOIN color c ON c.id = bci.color_id
+        WHERE bci.bag_id = %s
+        ORDER BY bci.color_id, bci.sort_order
+    """, [bag_id])
+
+    result = {}
+    for row in rows:
+        cid = row['color_id']
+        if cid not in result:
+            result[cid] = {'color_name': row['color_name'], 'images': []}
+        result[cid]['images'].append(row['image'])
+    return result
 
 
 def get_bag_avg_rating(bag_id):
@@ -179,32 +200,34 @@ def get_or_create_basket(user_id):
 def get_basket_items(user_id):
     basket_id = get_or_create_basket(user_id)
     return _query("""
-        SELECT bh.id, bh.quantity, bh.bag_id,
+        SELECT bh.id, bh.quantity, bh.bag_id, bh.color_id,
                b.name, b.price, b.image,
                mn.name AS manufacturer_name,
+               c.name  AS color_name,
                (b.price * bh.quantity) AS subtotal
         FROM basket_has_bag bh
         JOIN bag b ON bh.bag_id = b.id
         LEFT JOIN manufacturer mn ON b.manufacturer_id = mn.id
+        LEFT JOIN color c ON bh.color_id = c.id
         WHERE bh.basket_id = %s
     """, [basket_id])
 
 
-def basket_add_item(user_id, bag_id):
+def basket_add_item(user_id, bag_id, color_id=None):
     basket_id = get_or_create_basket(user_id)
     existing = _query(
-        "SELECT * FROM basket_has_bag WHERE basket_id=%s AND bag_id=%s",
-        [basket_id, bag_id]
+        "SELECT * FROM basket_has_bag WHERE basket_id=%s AND bag_id=%s AND color_id<=>%s",
+        [basket_id, bag_id, color_id]
     )
     if existing:
         _execute(
-            "UPDATE basket_has_bag SET quantity = quantity + 1 WHERE basket_id=%s AND bag_id=%s",
-            [basket_id, bag_id]
+            "UPDATE basket_has_bag SET quantity = quantity + 1 WHERE basket_id=%s AND bag_id=%s AND color_id<=>%s",
+            [basket_id, bag_id, color_id]
         )
     else:
         _execute(
-            "INSERT INTO basket_has_bag (basket_id, bag_id, quantity) VALUES (%s,%s,1)",
-            [basket_id, bag_id]
+            "INSERT INTO basket_has_bag (basket_id, bag_id, color_id, quantity) VALUES (%s,%s,%s,1)",
+            [basket_id, bag_id, color_id]
         )
 
 
@@ -256,10 +279,10 @@ def create_order(user_id, addresses, total_price):
     )
 
 
-def create_order_item(order_id, bag_id, quantity, price):
+def create_order_item(order_id, bag_id, quantity, price, color_id=None, color_name=None):
     _execute(
-        "INSERT INTO orders_has_bag (orders_id, bag_id, quantity, price_at_order) VALUES (%s,%s,%s,%s)",
-        [order_id, bag_id, quantity, price]
+        "INSERT INTO orders_has_bag (orders_id, bag_id, quantity, price_at_order, color_id, color_name) VALUES (%s,%s,%s,%s,%s,%s)",
+        [order_id, bag_id, quantity, price, color_id, color_name]
     )
 
 
@@ -284,7 +307,7 @@ def get_order_by_id(order_id, user_id=None):
 
 def get_order_items(order_id):
     return _query("""
-        SELECT oh.quantity, oh.price_at_order,
+        SELECT oh.quantity, oh.price_at_order, oh.color_name,
                b.name AS bag_name, b.image,
                (oh.quantity * oh.price_at_order) AS subtotal
         FROM orders_has_bag oh

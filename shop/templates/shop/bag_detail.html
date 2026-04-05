@@ -1,23 +1,31 @@
 {% extends 'shop/base.html' %}
 {% load static %}
 
-{% block title %}{{ bag.name }} — BagShop{% endblock %}
+{% block title %}{{ bag.name }} — SventyBag{% endblock %}
 
 {% block content %}
 <a href="{% url 'catalog' %}" class="back-link">← Назад в каталог</a>
 
 <div class="detail-layout">
 
-    <!-- Фото товара -->
+    <!-- Фото / галерея -->
     <div class="detail-image">
-        {% if bag.image %}
-            <img src="/media/{{ bag.image }}" alt="{{ bag.name }}">
-        {% else %}
-            <div class="img-placeholder-large">👜</div>
-        {% endif %}
+        <!-- Главное фото -->
+        <div class="gallery-main">
+            <button class="gallery-arrow left" id="galleryPrev" onclick="galleryMove(-1)">‹</button>
+            <img id="galleryMainImg" src="{% if bag.image %}/media/{{ bag.image }}{% else %}{% endif %}"
+                 alt="{{ bag.name }}"
+                 class="gallery-main-img {% if not bag.image %}gallery-hidden{% endif %}">
+            <div id="galleryPlaceholder" class="img-placeholder-large {% if bag.image %}gallery-hidden{% endif %}">👜</div>
+            <button class="gallery-arrow right" id="galleryNext" onclick="galleryMove(1)">›</button>
+        </div>
+
+        <!-- Миниатюры -->
+
+    <div class="gallery-thumbs" id="galleryThumbs" style="display:none;"></div>
     </div>
 
-    <!-- Информация о товаре -->
+    <!-- Информация -->
     <div class="detail-info">
         <h1>{{ bag.name }}</h1>
 
@@ -36,7 +44,6 @@
             <p class="out-stock">✖ Нет в наличии</p>
         {% endif %}
 
-        <!-- Характеристики -->
         <table class="characteristics">
             <tr><td>Вид</td><td>{{ bag.type_name }}</td></tr>
             <tr><td>Материал</td><td>{{ bag.material_name }}</td></tr>
@@ -50,15 +57,31 @@
             {% if colors %}
                 <tr>
                     <td>Цвета</td>
-                    <td>
-                        {% for c in colors %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
-                    </td>
+                    <td>{% for c in colors %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
                 </tr>
             {% endif %}
         </table>
 
         {% if bag.quantity > 0 %}
-            <a href="{% url 'cart_add' bag.id %}" class="btn-primary btn-large">🛒 Добавить в корзину</a>
+            {% if colors %}
+                <div class="color-picker">
+                    <p class="color-label">Цвет: <strong id="selected-color-name">{{ colors.0.name }}</strong></p>
+                    <div class="color-swatches">
+                        {% for c in colors %}
+                            <button class="color-swatch{% if forloop.first %} selected{% endif %}"
+                                    data-color-id="{{ c.id }}"
+                                    data-color-name="{{ c.name }}"
+                                    title="{{ c.name }}"
+                                    onclick="selectColor(this)">
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <a href="{% url 'cart_add' bag.id %}" class="btn-primary btn-large" id="add-to-cart-btn">
+                🛒 Добавить в корзину
+            </a>
         {% endif %}
 
         {% if bag.description %}
@@ -118,4 +141,225 @@
         <p class="no-reviews">Отзывов пока нет. Будьте первым!</p>
     {% endif %}
 </div>
+
+<style>
+/* Галерея */
+.gallery-main {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #f9f5f0;
+    min-height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.gallery-main-img {
+    width: 100%;
+    max-height: 420px;
+    object-fit: contain;
+    border-radius: 12px;
+    transition: opacity 0.25s;
+}
+.gallery-hidden { display: none !important; }
+
+.img-placeholder-large {
+    font-size: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 280px;
+    width: 100%;
+}
+
+.gallery-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255,255,255,0.85);
+    border: none;
+    border-radius: 50%;
+    width: 38px; height: 38px;
+    font-size: 22px;
+    cursor: pointer;
+    z-index: 2;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    color: #8b5e3c;
+    transition: background 0.2s;
+}
+.gallery-arrow:hover { background: #fff; }
+.gallery-arrow.left  { left: 8px; }
+.gallery-arrow.right { right: 8px; }
+.gallery-arrow.visible { display: flex; }
+
+.gallery-thumbs {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+.gallery-thumb {
+    width: 64px; height: 64px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.15s;
+}
+.gallery-thumb:hover { transform: scale(1.05); }
+.gallery-thumb.active { border-color: #8b5e3c; }
+
+/* Выбор цвета */
+.color-picker { margin: 16px 0 14px; }
+.color-label { font-size: 14px; color: #666; margin-bottom: 10px; }
+.color-label strong { color: #2c1500; }
+.color-swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+.color-swatch {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 3px solid #e0d0be;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    outline: none;
+}
+.color-swatch:hover { transform: scale(1.15); }
+.color-swatch.selected {
+    border-color: #8b5e3c;
+    transform: scale(1.15);
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px #8b5e3c;
+}
+</style>
+
+<script>
+/* ── Данные галереи из Django ── */
+const COLOR_IMAGES = {{ color_images_json|safe }};
+const DEFAULT_IMAGE = "{{ bag.image|escapejs }}";
+
+/* ── Маппинг цветов ── */
+const COLOR_MAP = {
+    'чёрный':'#1a1a1a','черный':'#1a1a1a',
+    'белый':'#f0f0f0',
+    'коричневый':'#8B4513',
+    'красный':'#e63946',
+    'бежевый':'#d4b896',
+    'синий':'#3a86ff',
+    'зелёный':'#2d9e5f','зеленый':'#2d9e5f',
+    'жёлтый':'#f9c74f','желтый':'#f9c74f',
+    'розовый':'#f48fb1',
+    'серый':'#9e9e9e',
+    'фиолетовый':'#7b2d8b',
+    'оранжевый':'#f4845f',
+    'золотой':'#c9a84c',
+    'серебряный':'#b8b8b8',
+};
+
+/* ── Состояние галереи ── */
+let currentImages = [];
+let currentIndex  = 0;
+
+function showImage(index) {
+    if (!currentImages.length) return;
+    currentIndex = (index + currentImages.length) % currentImages.length;
+
+    const mainImg = document.getElementById('galleryMainImg');
+    const placeholder = document.getElementById('galleryPlaceholder');
+
+    mainImg.style.opacity = '0';
+    setTimeout(() => {
+        mainImg.src = '/media/' + currentImages[currentIndex];
+        mainImg.classList.remove('gallery-hidden');
+        placeholder.classList.add('gallery-hidden');
+        mainImg.style.opacity = '1';
+    }, 120);
+
+    /* Миниатюры */
+    document.querySelectorAll('.gallery-thumb').forEach((t, i) => {
+        t.classList.toggle('active', i === currentIndex);
+    });
+
+    /* Стрелки */
+    const showArrows = currentImages.length > 1;
+    document.getElementById('galleryPrev').classList.toggle('visible', showArrows);
+    document.getElementById('galleryNext').classList.toggle('visible', showArrows);
+}
+
+function galleryMove(delta) {
+    showImage(currentIndex + delta);
+}
+
+function buildThumbs() {
+    const container = document.getElementById('galleryThumbs');
+    container.innerHTML = '';
+    /* Миниатюры только если фото больше одного */
+    if (currentImages.length <= 1) return;
+    currentImages.forEach((img, i) => {
+        const el = document.createElement('img');
+        el.src = '/media/' + img;
+        el.className = 'gallery-thumb' + (i === 0 ? ' active' : '');
+        el.onclick = () => showImage(i);
+        container.appendChild(el);
+    });
+}
+
+function selectColor(btn) {
+    const colorId   = btn.dataset.colorId;
+    const colorName = btn.dataset.colorName;
+
+    /* Кружок */
+    document.querySelectorAll('.color-swatch').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById('selected-color-name').textContent = colorName;
+
+    /* Фото галереи */
+    if (COLOR_IMAGES[colorId] && COLOR_IMAGES[colorId].images.length) {
+        currentImages = COLOR_IMAGES[colorId].images;
+    } else if (DEFAULT_IMAGE) {
+        currentImages = [DEFAULT_IMAGE];
+    } else {
+        currentImages = [];
+        document.getElementById('galleryMainImg').classList.add('gallery-hidden');
+        document.getElementById('galleryPlaceholder').classList.remove('gallery-hidden');
+        document.getElementById('galleryThumbs').innerHTML = '';
+        document.getElementById('galleryPrev').classList.remove('visible');
+        document.getElementById('galleryNext').classList.remove('visible');
+    }
+
+    currentIndex = 0;
+    buildThumbs();
+    showImage(0);
+
+    /* Ссылка корзины */
+    const cartBtn = document.getElementById('add-to-cart-btn');
+    if (cartBtn) {
+        const base = cartBtn.href.split('?')[0];
+        cartBtn.href = base + '?color_id=' + colorId + '&color_name=' + encodeURIComponent(colorName);
+    }
+}
+
+/* ── Инициализация ── */
+document.addEventListener('DOMContentLoaded', function () {
+    /* Раскрасить кружочки */
+    document.querySelectorAll('.color-swatch').forEach(btn => {
+        const name = (btn.dataset.colorName || '').toLowerCase().trim();
+        btn.style.backgroundColor = COLOR_MAP[name] || '#b0b0b0';
+    });
+
+    /* Выбрать первый цвет */
+    const first = document.querySelector('.color-swatch');
+    if (first) {
+        selectColor(first);
+    } else {
+        /* Нет цветов — показать дефолтное фото */
+        if (DEFAULT_IMAGE) {
+            currentImages = [DEFAULT_IMAGE];
+            buildThumbs();
+            showImage(0);
+        }
+    }
+});
+</script>
+
 {% endblock %}

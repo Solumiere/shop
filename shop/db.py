@@ -421,42 +421,110 @@ def report_orders_by_status():
         FROM orders
         GROUP BY status
     """)
-def get_user_notifications(user_id):
-    return _query("""
-        SELECT * FROM notifications
-        WHERE users_id = %s
-        ORDER BY created_at DESC
-        LIMIT 10
-    """, [user_id])
+def get_analytics():
+    total_orders = _query("SELECT COUNT(*) AS cnt FROM orders")[0]['cnt']
+    total_revenue = int(_query("SELECT COALESCE(SUM(total_price), 0) AS rev FROM orders WHERE status='paid'")[0]['rev'])
+    total_users = _query("SELECT COUNT(*) AS cnt FROM users")[0]['cnt']
+    total_bags = _query("SELECT COUNT(*) AS cnt FROM bag")[0]['cnt']
+
+    orders_by_status = _query("SELECT status, COUNT(*) AS cnt FROM orders GROUP BY status ORDER BY cnt DESC")
+    for row in orders_by_status:
+        row['status_label'] = _STATUS_LABELS.get(row['status'], row['status'])
+
+    top_bags = _query("""
+        SELECT b.name, SUM(ob.quantity) AS total_qty
+        FROM orders_has_bag ob
+        JOIN bag b ON b.id = ob.bag_id
+        JOIN orders o ON o.id = ob.orders_id
+        WHERE o.status NOT IN ('cancelled', 'returned')
+        GROUP BY b.id, b.name
+        ORDER BY total_qty DESC
+        LIMIT 5
+    """)
+
+    revenue_by_month = _query("""
+        SELECT DATE_FORMAT(date_orders, '%Y-%m') AS month,
+               SUM(total_price) AS revenue
+        FROM orders WHERE status = 'paid'
+        GROUP BY month ORDER BY month DESC LIMIT 12
+    """)
+    for row in revenue_by_month:
+        row['revenue'] = int(row['revenue'])
+
+    new_users_by_month = _query("""
+        SELECT DATE_FORMAT(date_joined, '%Y-%m') AS month, COUNT(*) AS cnt
+        FROM users
+        GROUP BY month ORDER BY month DESC LIMIT 12
+    """)
+
+    return {
+        'total_orders':       total_orders,
+        'total_revenue':      total_revenue,
+        'total_users':        total_users,
+        'total_bags':         total_bags,
+        'orders_by_status':   orders_by_status,
+        'top_bags':           top_bags,
+        'revenue_by_month':   revenue_by_month,
+        'new_users_by_month': new_users_by_month,
+    }
+
+# ─────────────────────────────────────────
+# АНАЛИТИКА
+# ─────────────────────────────────────────
+
+_STATUS_LABELS = {
+    'new':        'Новый',
+    'confirmed':  'Подтверждён',
+    'paid':       'Оплачен',
+    'processing': 'В обработке',
+    'shipped':    'Отправлен',
+    'delivered':  'Доставлен',
+    'cancelled':  'Отменён',
+    'returned':   'Возврат',
+}
 
 
-def create_notification(user_id, message):
-    """Создаём уведомление для пользователя о смене статуса."""
-    try:
-        _execute(
-            "INSERT INTO notifications (users_id, message) VALUES (%s, %s)",
-            [user_id, message]
-        )
-    except Exception:
-        pass  # Таблица может не существовать — ничего страшного
+def get_analytics():
+    total_orders  = _query("SELECT COUNT(*) AS cnt FROM orders")[0]['cnt']
+    total_revenue = int(_query("SELECT COALESCE(SUM(total_price), 0) AS rev FROM orders WHERE status='paid'")[0]['rev'])
+    total_users   = _query("SELECT COUNT(*) AS cnt FROM users")[0]['cnt']
+    total_bags    = _query("SELECT COUNT(*) AS cnt FROM bag")[0]['cnt']
 
+    orders_by_status = _query("SELECT status, COUNT(*) AS cnt FROM orders GROUP BY status ORDER BY cnt DESC")
+    for row in orders_by_status:
+        row['status_label'] = _STATUS_LABELS.get(row['status'], row['status'])
 
-def mark_notifications_read(user_id):
-    try:
-        _execute(
-            "UPDATE notifications SET is_read=1 WHERE users_id=%s",
-            [user_id]
-        )
-    except Exception:
-        pass
+    top_bags = _query("""
+        SELECT b.name, SUM(ob.quantity) AS total_qty
+        FROM orders_has_bag ob
+        JOIN bag b ON b.id = ob.bag_id
+        JOIN orders o ON o.id = ob.orders_id
+        WHERE o.status NOT IN ('cancelled', 'returned')
+        GROUP BY b.id, b.name
+        ORDER BY total_qty DESC LIMIT 5
+    """)
 
+    revenue_by_month = _query("""
+        SELECT DATE_FORMAT(date_orders, '%%Y-%%m') AS month,
+               SUM(total_price) AS revenue
+        FROM orders WHERE status = 'paid'
+        GROUP BY month ORDER BY month DESC LIMIT 12
+    """)
+    for row in revenue_by_month:
+        row['revenue'] = int(row['revenue'])
 
-def get_unread_count(user_id):
-    try:
-        rows = _query(
-            "SELECT COUNT(*) as cnt FROM notifications WHERE users_id=%s AND is_read=0",
-            [user_id]
-        )
-        return rows[0]['cnt'] if rows else 0
-    except Exception:
-        return 0
+    new_users_by_month = _query("""
+        SELECT DATE_FORMAT(date_joined, '%%Y-%%m') AS month, COUNT(*) AS cnt
+        FROM users GROUP BY month ORDER BY month DESC LIMIT 12
+    """)
+
+    return {
+        'total_orders':       total_orders,
+        'total_revenue':      total_revenue,
+        'total_users':        total_users,
+        'total_bags':         total_bags,
+        'orders_by_status':   orders_by_status,
+        'top_bags':           top_bags,
+        'revenue_by_month':   revenue_by_month,
+        'new_users_by_month': new_users_by_month,
+    }

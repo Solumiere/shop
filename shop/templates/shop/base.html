@@ -96,7 +96,8 @@
                 <a href="{% url 'order_history' %}">Мои заказы</a>
                 <a href="{% url 'profile' %}">Профиль</a>
                 {% if request.session.custom_is_staff %}
-                    <a href="/admin/" class="btn-admin">Админ</a>
+                    <a href="{% url 'analytics' %}" class="btn-admin">Аналитика</a>
+                    <a href="/admin/" class="btn-admin">Админка</a>
                 {% endif %}
             {% else %}
                 <a href="{% url 'login' %}">Войти</a>

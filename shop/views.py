@@ -207,7 +207,6 @@ def order_cancel(request, order_id):
     order = db.get_order_by_id(order_id, user_id)
     if order and order['status'] in ('new', 'confirmed'):
         db.update_order_status(order_id, 'cancelled')
-        db.create_notification(user_id, f'Заказ №{order_id} отменён.')
         messages.success(request, f'Заказ №{order_id} отменён.')
     else:
         messages.error(request, 'Этот заказ нельзя отменить.')
@@ -227,7 +226,6 @@ def order_pay(request, order_id):
     if request.method == 'POST':
         db.update_order_status(order_id, 'paid')
         db.log_action('order_paid', _get_ip(request), user_id, price=order['total_price'])
-        db.create_notification(user_id, f'Заказ №{order_id} успешно оплачен!')
         messages.success(request, f'Оплата прошла успешно! Заказ №{order_id} оплачен.')
         return redirect('order_detail', order_id=order_id)
     items = db.get_order_items(order_id)
@@ -316,10 +314,9 @@ def profile(request):
         'form': form, 'user_data': user_data, 'recent_orders': recent_orders
     })
 
-def notifications(request):
-    user_id = _get_user_id(request)
-    if not user_id:
-        return redirect('login')
-    notifs = db.get_user_notifications(user_id)
-    db.mark_notifications_read(user_id)
-    return render(request, 'shop/notifications.html', {'notifs': notifs})
+def analytics(request):
+    if not request.session.get('custom_is_staff'):
+        messages.error(request, 'Доступ запрещён.')
+        return redirect('catalog')
+    stats = db.get_analytics()
+    return render(request, 'shop/analytics.html', {'stats': stats})

@@ -185,3 +185,30 @@ class LoggingAdmin(admin.ModelAdmin):
 admin.site.site_header = 'BagShop — Панель управления'
 admin.site.site_title = 'BagShop Admin'
 admin.site.index_title = 'Добро пожаловать'
+
+# ─── Аналитика в Django админке ──────────────────
+
+from django.urls import path as _path
+from django.template.response import TemplateResponse
+from shop import db as _db
+
+
+original_get_urls = admin.site.__class__.get_urls
+
+def get_urls_with_analytics(self):
+    urls = original_get_urls(self)
+    custom = [
+        _path('analytics/', self.admin_view(analytics_view), name='analytics'),
+    ]
+    return custom + urls
+
+def analytics_view(request):
+    stats = _db.get_analytics()
+    context = {
+        **admin.site.each_context(request),
+        'title': 'Аналитика',
+        'stats': stats,
+    }
+    return TemplateResponse(request, 'admin/analytics.html', context)
+
+admin.site.__class__.get_urls = get_urls_with_analytics

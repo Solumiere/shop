@@ -61,6 +61,19 @@ class Bag(m.Model):
     def __str__(self):
         return self.name
 
+
+class BagHasColor(m.Model):
+    bag = m.ForeignKey(Bag, on_delete=m.CASCADE, verbose_name='Сумка')
+    color = m.ForeignKey(Color, on_delete=m.CASCADE, verbose_name='Цвет')
+    quantity = m.IntegerField('Количество', default=0)
+    class Meta:
+        managed = False
+        db_table = 'bag_has_color'
+        verbose_name = 'Цвет и количество'
+        verbose_name_plural = 'Цвета и количество'
+    def __str__(self):
+        return f'{self.color.name} — {self.quantity} шт.'
+
 class User(m.Model):
     name = m.CharField('Имя', max_length=45)
     surname = m.CharField('Фамилия', max_length=45, blank=True)
@@ -129,12 +142,19 @@ class Logging(m.Model):
 
 # ─── Регистрация в админке ────────────────────────
 
+
+class BagColorInline(admin.TabularInline):
+    model = BagHasColor
+    extra = 1
+    verbose_name = 'Цвет / количество'
+    verbose_name_plural = 'Цвета и количество на складе'
+
 @admin.register(Bag)
 class BagAdmin(admin.ModelAdmin):
-    list_display = ('name', 'price', 'quantity', 'type', 'material', 'manufacturer')
+    list_display = ('name', 'price', 'type', 'material', 'manufacturer')
     list_filter = ('type', 'material', 'manufacturer')
     search_fields = ('name',)
-    list_editable = ('price', 'quantity')
+    inlines = [BagColorInline]
 
 @admin.register(Type)
 class TypeAdmin(admin.ModelAdmin):

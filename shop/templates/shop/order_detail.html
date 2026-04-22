@@ -1,5 +1,5 @@
 {% extends 'shop/base.html' %}
-{% block title %}Заказ №{{ order.id }} — BagShop{% endblock %}
+{% block title %}Заказ №{{ order.id }} — SventyBag{% endblock %}
 
 {% block content %}
 <a href="{% url 'order_history' %}" class="back-link">← К истории заказов</a>
@@ -65,7 +65,7 @@
     {% endif %}
 
     {% if order.status == 'cancelled' %}
-        <div class="alert alert-error">❌ Заказ отменён</div>
+        <div class="alert alert-error"> Заказ отменён</div>
     {% elif order.status == 'returned' %}
         <div class="alert alert-error">↩ Оформлен возврат</div>
     {% endif %}
@@ -73,14 +73,14 @@
     <!-- Инфо-карточки -->
     <div class="order-info-grid">
         <div class="order-info-card">
-            <div class="info-icon">📍</div>
+            <div class="info-icon"></div>
             <div>
                 <div class="info-label">Адрес доставки</div>
                 <div class="info-value">{{ order.addresses }}</div>
             </div>
         </div>
         <div class="order-info-card">
-            <div class="info-icon">💰</div>
+            <div class="info-icon"></div>
             <div>
                 <div class="info-label">Итого</div>
                 <div class="info-value price-color">{{ order.total_price }} ₽</div>

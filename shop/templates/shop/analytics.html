@@ -1,104 +1,158 @@
 {% extends "admin/base_site.html" %}
 {% block content %}
 
-<h1>Аналитика</h1>
+<style>
+    .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin: 24px 0;
+    }
+    .stat-card {
+        background: #26383f;
+        border-radius: 6px;
+        padding: 20px;
+        text-align: center;
+    }
+    .stat-value {
+        font-size: 32px;
+        font-weight: 700;
+        color: #79aec8;
+    }
+    .stat-label {
+        font-size: 13px;
+        color: #a0b4be;
+        margin-top: 6px;
+    }
+    .tables-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    .tbl-card {
+        background: #26383f;
+        border-radius: 6px;
+        padding: 20px;
+    }
+    .tbl-card h2 {
+        font-size: 13px;
+        font-weight: 600;
+        color: #79aec8;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        margin: 0 0 14px 0;
+    }
+    .tbl-card table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .tbl-card th {
+        font-size: 11px;
+        font-weight: 600;
+        color: #617e8a;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        padding: 0 0 8px 0;
+        border-bottom: 1px solid #3d5a63;
+        text-align: left;
+    }
+    .tbl-card th:last-child { text-align: right; }
+    .tbl-card td {
+        padding: 8px 0;
+        font-size: 14px;
+        color: #c8d8dd;
+        border-bottom: 1px solid #1f3038;
+    }
+    .tbl-card tr:last-child td { border-bottom: none; }
+    .tbl-card td:last-child {
+        text-align: right;
+        font-weight: 600;
+        color: #79aec8;
+    }
+    .no-data {
+        color: #4a6570;
+        font-style: italic;
+        text-align: center;
+        padding: 16px 0;
+    }
+</style>
 
-<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:32px;">
-    <div style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:20px 32px;text-align:center;min-width:160px;">
-        <div style="font-size:36px;font-weight:700;color:#417690;">{{ stats.total_orders }}</div>
-        <div style="color:#666;margin-top:4px;">Всего заказов</div>
+<h1 style="color:#f5dd5d;margin:24px 0 4px;">Аналитика</h1>
+<p style="color:#8faab3;margin:0 0 8px;">Сводная статистика магазина</p>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.total_orders }}</div>
+        <div class="stat-label">Всего заказов</div>
     </div>
-    <div style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:20px 32px;text-align:center;min-width:160px;">
-        <div style="font-size:36px;font-weight:700;color:#417690;">{{ stats.total_revenue }} ₽</div>
-        <div style="color:#666;margin-top:4px;">Выручка (оплаченные)</div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.total_revenue }} &#8381;</div>
+        <div class="stat-label">Выручка (оплачено)</div>
     </div>
-    <div style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:20px 32px;text-align:center;min-width:160px;">
-        <div style="font-size:36px;font-weight:700;color:#417690;">{{ stats.total_users }}</div>
-        <div style="color:#666;margin-top:4px;">Пользователей</div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.total_users }}</div>
+        <div class="stat-label">Пользователей</div>
     </div>
-    <div style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:20px 32px;text-align:center;min-width:160px;">
-        <div style="font-size:36px;font-weight:700;color:#417690;">{{ stats.total_bags }}</div>
-        <div style="color:#666;margin-top:4px;">Товаров</div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.total_bags }}</div>
+        <div class="stat-label">Товаров в каталоге</div>
     </div>
 </div>
 
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+<div class="tables-grid">
 
-    <div style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:20px;">
-        <h2 style="font-size:15px;margin-bottom:12px;">Заказы по статусам</h2>
-        <table style="width:100%;border-collapse:collapse;">
-            <thead>
-                <tr style="border-bottom:2px solid #eee;">
-                    <th style="text-align:left;padding:6px 0;color:#888;">Статус</th>
-                    <th style="text-align:right;padding:6px 0;color:#888;">Кол-во</th>
-                </tr>
-            </thead>
+    <div class="tbl-card">
+        <h2>Заказы по статусам</h2>
+        <table>
+            <thead><tr><th>Статус</th><th>Кол-во</th></tr></thead>
             <tbody>
                 {% for row in stats.orders_by_status %}
-                <tr style="border-bottom:1px solid #f5f5f5;">
-                    <td style="padding:7px 0;">{{ row.status_label }}</td>
-                    <td style="padding:7px 0;text-align:right;font-weight:600;">{{ row.cnt }}</td>
-                </tr>
+                <tr><td>{{ row.status_label }}</td><td>{{ row.cnt }}</td></tr>
+                {% empty %}
+                <tr><td colspan="2" class="no-data">Нет данных</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 
-    <div style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:20px;">
-        <h2 style="font-size:15px;margin-bottom:12px;">Топ-5 товаров по продажам</h2>
-        <table style="width:100%;border-collapse:collapse;">
-            <thead>
-                <tr style="border-bottom:2px solid #eee;">
-                    <th style="text-align:left;padding:6px 0;color:#888;">Товар</th>
-                    <th style="text-align:right;padding:6px 0;color:#888;">Продано</th>
-                </tr>
-            </thead>
+    <div class="tbl-card">
+        <h2>Топ-5 товаров по продажам</h2>
+        <table>
+            <thead><tr><th>Товар</th><th>Продано</th></tr></thead>
             <tbody>
                 {% for row in stats.top_bags %}
-                <tr style="border-bottom:1px solid #f5f5f5;">
-                    <td style="padding:7px 0;">{{ row.name }}</td>
-                    <td style="padding:7px 0;text-align:right;font-weight:600;">{{ row.total_qty }}</td>
-                </tr>
+                <tr><td>{{ row.name }}</td><td>{{ row.total_qty }}</td></tr>
+                {% empty %}
+                <tr><td colspan="2" class="no-data">Нет данных</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 
-    <div style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:20px;">
-        <h2 style="font-size:15px;margin-bottom:12px;">Выручка по месяцам</h2>
-        <table style="width:100%;border-collapse:collapse;">
-            <thead>
-                <tr style="border-bottom:2px solid #eee;">
-                    <th style="text-align:left;padding:6px 0;color:#888;">Месяц</th>
-                    <th style="text-align:right;padding:6px 0;color:#888;">Сумма</th>
-                </tr>
-            </thead>
+    <div class="tbl-card">
+        <h2>Выручка по месяцам</h2>
+        <table>
+            <thead><tr><th>Месяц</th><th>Сумма</th></tr></thead>
             <tbody>
                 {% for row in stats.revenue_by_month %}
-                <tr style="border-bottom:1px solid #f5f5f5;">
-                    <td style="padding:7px 0;">{{ row.month }}</td>
-                    <td style="padding:7px 0;text-align:right;font-weight:600;">{{ row.revenue }} ₽</td>
-                </tr>
+                <tr><td>{{ row.month }}</td><td>{{ row.revenue }} &#8381;</td></tr>
+                {% empty %}
+                <tr><td colspan="2" class="no-data">Нет данных</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 
-    <div style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:20px;">
-        <h2 style="font-size:15px;margin-bottom:12px;">Новые пользователи по месяцам</h2>
-        <table style="width:100%;border-collapse:collapse;">
-            <thead>
-                <tr style="border-bottom:2px solid #eee;">
-                    <th style="text-align:left;padding:6px 0;color:#888;">Месяц</th>
-                    <th style="text-align:right;padding:6px 0;color:#888;">Новых</th>
-                </tr>
-            </thead>
+    <div class="tbl-card">
+        <h2>Новые пользователи по месяцам</h2>
+        <table>
+            <thead><tr><th>Месяц</th><th>Новых</th></tr></thead>
             <tbody>
                 {% for row in stats.new_users_by_month %}
-                <tr style="border-bottom:1px solid #f5f5f5;">
-                    <td style="padding:7px 0;">{{ row.month }}</td>
-                    <td style="padding:7px 0;text-align:right;font-weight:600;">{{ row.cnt }}</td>
-                </tr>
+                <tr><td>{{ row.month }}</td><td>{{ row.cnt }}</td></tr>
+                {% empty %}
+                <tr><td colspan="2" class="no-data">Нет данных</td></tr>
                 {% endfor %}
             </tbody>
         </table>

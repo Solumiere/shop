@@ -1,4 +1,13 @@
 from django import forms
+import re
+
+
+def validate_phone(phone):
+    """Проверяет что телефон в формате +7XXXXXXXXXX"""
+    if not phone:
+        return
+    if not re.match(r'^\+7\d{10}$', phone):
+        raise forms.ValidationError('Введите телефон в формате +7XXXXXXXXXX (11 цифр после +7).')
 
 
 class RegisterForm(forms.Form):
@@ -14,6 +23,11 @@ class RegisterForm(forms.Form):
                                widget=forms.PasswordInput(attrs={'placeholder': 'Минимум 6 символов'}))
     password2 = forms.CharField(label='Повторите пароль',
                                 widget=forms.PasswordInput(attrs={'placeholder': 'Повторите пароль'}))
+
+    def clean_phone(self):
+        phone = self.cleaned_data.get('phone', '')
+        validate_phone(phone)
+        return phone
 
     def clean(self):
         cleaned = super().clean()
@@ -40,6 +54,11 @@ class ProfileForm(forms.Form):
                                 widget=forms.TextInput(attrs={'placeholder': '+7XXXXXXXXXX'}))
     addresses = forms.CharField(label='Адрес доставки', max_length=100, required=False,
                                 widget=forms.TextInput(attrs={'placeholder': 'Улица, дом, квартира, город'}))
+
+    def clean_phone(self):
+        phone = self.cleaned_data.get('phone', '')
+        validate_phone(phone)
+        return phone
 
 
 class OrderForm(forms.Form):

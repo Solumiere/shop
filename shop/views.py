@@ -90,7 +90,8 @@ def cart(request):
     if not user_id:
         messages.error(request, 'Нужно войти в систему.')
         return redirect('login')
-    items = db.get_basket_items(user_id)
+    # stock теперь приходит прямо из get_basket_items (из bag_has_color.quantity)
+    items = [dict(item) for item in db.get_basket_items(user_id)]
     total = db.basket_total(user_id)
     return render(request, 'shop/cart.html', {'items': items, 'total': total})
 
@@ -106,6 +107,21 @@ def cart_add(request, bag_id):
     color_id   = request.GET.get('color_id') or request.POST.get('color_id')
     color_id   = int(color_id) if color_id else None
     color_name = request.GET.get('color_name') or request.POST.get('color_name') or ''
+
+    # Если цвет не выбран (добавление с главного экрана) — берём первый цвет товара
+    if color_id is None:
+        colors = db.get_bag_colors(bag_id)
+        if colors:
+            color_id   = colors[0]['id']
+            color_name = colors[0]['name']
+
+    # Проверяем остаток по конкретному цвету
+    color_stock = db.get_color_stock(bag_id, color_id) if color_id else int(bag['quantity'])
+    current_in_cart = db.get_item_quantity_in_cart(user_id, bag_id, color_id)
+    if current_in_cart >= color_stock:
+        messages.error(request, f'Нельзя добавить больше — осталось {color_stock} шт.')
+        return redirect(request.META.get('HTTP_REFERER', 'catalog'))
+
     db.basket_add_item(user_id, bag_id, color_id)
     db.log_action('cart_add', _get_ip(request), user_id)
     label = f'«{bag["name"]}»'
@@ -123,12 +139,19 @@ def cart_remove(request, item_id):
     return redirect('cart')
 
 def cart_update(request, item_id):
+    from django.http import JsonResponse
     user_id = _get_user_id(request)
     if not user_id:
-        return redirect('login')
-    quantity = int(request.POST.get('quantity', 1))
+        return JsonResponse({'ok': False}, status=403)
+    try:
+        quantity = int(request.POST.get('quantity', 1))
+    except (ValueError, TypeError):
+        quantity = 1
+    # Защита: не даём записать 0 или отрицательное — минимум 1
+    if quantity < 1:
+        quantity = 1
     db.basket_update_item(item_id, user_id, quantity)
-    return redirect('cart')
+    return JsonResponse({'ok': True})
 
 def checkout(request):
     user_id = _get_user_id(request)

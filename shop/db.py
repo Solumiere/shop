@@ -146,12 +146,32 @@ def get_bag_by_id(bag_id):
 
 
 def get_bag_colors(bag_id):
+    """Возвращает цвета товара вместе с количеством на складе."""
     return _query("""
-        SELECT c.id, c.name FROM color c
+        SELECT c.id, c.name, bc.quantity
+        FROM color c
         JOIN bag_has_color bc ON c.id = bc.color_id
         WHERE bc.bag_id = %s
     """, [bag_id])
-    
+
+
+def get_color_stock(bag_id, color_id):
+    """Остаток на складе для конкретного товара и цвета."""
+    rows = _query(
+        "SELECT quantity FROM bag_has_color WHERE bag_id=%s AND color_id=%s",
+        [bag_id, color_id]
+    )
+    return rows[0]['quantity'] if rows else 0
+
+
+def decrease_color_quantity(bag_id, color_id, amount):
+    """Уменьшить остаток по цвету при оформлении заказа."""
+    _execute(
+        "UPDATE bag_has_color SET quantity = quantity - %s WHERE bag_id=%s AND color_id=%s",
+        [amount, bag_id, color_id]
+    )
+
+
 def get_bag_color_images(bag_id):
     """
     Возвращает фото сгруппированные по цветам.
@@ -201,34 +221,36 @@ def get_basket_items(user_id):
     basket_id = get_or_create_basket(user_id)
     return _query("""
         SELECT bh.id, bh.quantity, bh.bag_id, bh.color_id,
-               b.name, b.price, b.image,
+               b.name, b.price,
+               COALESCE(
+                   (SELECT bci.image FROM bag_color_image bci
+                    WHERE bci.bag_id = bh.bag_id AND bci.color_id = bh.color_id
+                    ORDER BY bci.sort_order LIMIT 1),
+                   b.image
+               ) AS image,
                mn.name AS manufacturer_name,
                c.name  AS color_name,
+               COALESCE(bhc.quantity, 0) AS stock,
                (b.price * bh.quantity) AS subtotal
         FROM basket_has_bag bh
         JOIN bag b ON bh.bag_id = b.id
         LEFT JOIN manufacturer mn ON b.manufacturer_id = mn.id
         LEFT JOIN color c ON bh.color_id = c.id
+        LEFT JOIN bag_has_color bhc ON bhc.bag_id = bh.bag_id AND bhc.color_id = bh.color_id
         WHERE bh.basket_id = %s
     """, [basket_id])
 
 
 def basket_add_item(user_id, bag_id, color_id=None):
     basket_id = get_or_create_basket(user_id)
-    existing = _query(
-        "SELECT * FROM basket_has_bag WHERE basket_id=%s AND bag_id=%s AND color_id<=>%s",
+    _execute(
+        """
+        INSERT INTO basket_has_bag (basket_id, bag_id, color_id, quantity)
+        VALUES (%s, %s, %s, 1)
+        ON DUPLICATE KEY UPDATE quantity = quantity + 1
+        """,
         [basket_id, bag_id, color_id]
     )
-    if existing:
-        _execute(
-            "UPDATE basket_has_bag SET quantity = quantity + 1 WHERE basket_id=%s AND bag_id=%s AND color_id<=>%s",
-            [basket_id, bag_id, color_id]
-        )
-    else:
-        _execute(
-            "INSERT INTO basket_has_bag (basket_id, bag_id, color_id, quantity) VALUES (%s,%s,%s,1)",
-            [basket_id, bag_id, color_id]
-        )
 
 
 def basket_remove_item(item_id, user_id):
@@ -242,15 +264,11 @@ def basket_remove_item(item_id, user_id):
 def basket_update_item(item_id, user_id, quantity):
     basket_id = get_or_create_basket(user_id)
     if quantity < 1:
-        _execute(
-            "DELETE FROM basket_has_bag WHERE id=%s AND basket_id=%s",
-            [item_id, basket_id]
-        )
-    else:
-        _execute(
-            "UPDATE basket_has_bag SET quantity=%s WHERE id=%s AND basket_id=%s",
-            [quantity, item_id, basket_id]
-        )
+        quantity = 1
+    _execute(
+        "UPDATE basket_has_bag SET quantity=%s WHERE id=%s AND basket_id=%s",
+        [quantity, item_id, basket_id]
+    )
 
 
 def basket_clear(user_id):
@@ -307,7 +325,7 @@ def get_order_by_id(order_id, user_id=None):
 
 def get_order_items(order_id):
     return _query("""
-        SELECT oh.quantity, oh.price_at_order, oh.color_name,
+        SELECT oh.bag_id, oh.quantity, oh.price_at_order, oh.color_name,
                b.name AS bag_name, b.image,
                (oh.quantity * oh.price_at_order) AS subtotal
         FROM orders_has_bag oh
@@ -388,85 +406,25 @@ def log_action(module, ip, user_id=None, price=None):
     )
 
 
-# ─────────────────────────────────────────
-# АНАЛИТИКА (отчёты)
-# ─────────────────────────────────────────
-
-def report_revenue_last30():
-    rows = _query("""
-        SELECT COALESCE(SUM(total_price), 0) AS total,
-               COUNT(*) AS cnt
-        FROM orders
-        WHERE date_orders >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-    """)
-    return rows[0] if rows else {'total': 0, 'cnt': 0}
+def get_item_quantity_in_cart(user_id, bag_id, color_id=None):
+    """Сколько штук этого товара уже в корзине у пользователя."""
+    basket_id = get_or_create_basket(user_id)
+    rows = _query(
+        "SELECT quantity FROM basket_has_bag WHERE basket_id=%s AND bag_id=%s AND color_id<=>%s",
+        [basket_id, bag_id, color_id]
+    )
+    return rows[0]['quantity'] if rows else 0
 
 
-def report_top_bags():
-    return _query("""
-        SELECT b.name AS bag_name,
-               SUM(oh.quantity) AS total_qty,
-               SUM(oh.quantity * oh.price_at_order) AS total_sum
-        FROM orders_has_bag oh
-        JOIN bag b ON oh.bag_id = b.id
-        GROUP BY oh.bag_id, b.name
-        ORDER BY total_qty DESC
-        LIMIT 10
-    """)
+def get_basket_item_by_id(item_id, user_id):
+    """Получить конкретную позицию корзины по id."""
+    basket_id = get_or_create_basket(user_id)
+    rows = _query(
+        "SELECT * FROM basket_has_bag WHERE id=%s AND basket_id=%s",
+        [item_id, basket_id]
+    )
+    return rows[0] if rows else None
 
-
-def report_orders_by_status():
-    return _query("""
-        SELECT status, COUNT(*) AS cnt
-        FROM orders
-        GROUP BY status
-    """)
-def get_analytics():
-    total_orders = _query("SELECT COUNT(*) AS cnt FROM orders")[0]['cnt']
-    total_revenue = int(_query("SELECT COALESCE(SUM(total_price), 0) AS rev FROM orders WHERE status='paid'")[0]['rev'])
-    total_users = _query("SELECT COUNT(*) AS cnt FROM users")[0]['cnt']
-    total_bags = _query("SELECT COUNT(*) AS cnt FROM bag")[0]['cnt']
-
-    orders_by_status = _query("SELECT status, COUNT(*) AS cnt FROM orders GROUP BY status ORDER BY cnt DESC")
-    for row in orders_by_status:
-        row['status_label'] = _STATUS_LABELS.get(row['status'], row['status'])
-
-    top_bags = _query("""
-        SELECT b.name, SUM(ob.quantity) AS total_qty
-        FROM orders_has_bag ob
-        JOIN bag b ON b.id = ob.bag_id
-        JOIN orders o ON o.id = ob.orders_id
-        WHERE o.status NOT IN ('cancelled', 'returned')
-        GROUP BY b.id, b.name
-        ORDER BY total_qty DESC
-        LIMIT 5
-    """)
-
-    revenue_by_month = _query("""
-        SELECT DATE_FORMAT(date_orders, '%Y-%m') AS month,
-               SUM(total_price) AS revenue
-        FROM orders WHERE status = 'paid'
-        GROUP BY month ORDER BY month DESC LIMIT 12
-    """)
-    for row in revenue_by_month:
-        row['revenue'] = int(row['revenue'])
-
-    new_users_by_month = _query("""
-        SELECT DATE_FORMAT(date_joined, '%Y-%m') AS month, COUNT(*) AS cnt
-        FROM users
-        GROUP BY month ORDER BY month DESC LIMIT 12
-    """)
-
-    return {
-        'total_orders':       total_orders,
-        'total_revenue':      total_revenue,
-        'total_users':        total_users,
-        'total_bags':         total_bags,
-        'orders_by_status':   orders_by_status,
-        'top_bags':           top_bags,
-        'revenue_by_month':   revenue_by_month,
-        'new_users_by_month': new_users_by_month,
-    }
 
 # ─────────────────────────────────────────
 # АНАЛИТИКА

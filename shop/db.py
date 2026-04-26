@@ -85,7 +85,6 @@ def get_all_colors():
 
 def get_bags(q='', type_id='', material_id='', manufacturer_id='',
              price_min='', price_max='', sort=''):
-    """Каталог с фильтрами и сортировкой."""
     sql = """
         SELECT b.*, 
                t.name  AS type_name,
@@ -125,7 +124,7 @@ def get_bags(q='', type_id='', material_id='', manufacturer_id='',
         'new':        'b.id DESC',
     }
     sql += f" ORDER BY {sort_map.get(sort, 'b.id DESC')}"
-
+    
     return _query(sql, params)
 
 

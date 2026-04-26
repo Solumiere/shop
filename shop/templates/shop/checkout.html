@@ -129,6 +129,34 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <style>
+
+/* Главный layout страницы */
+.checkout-layout {
+    display: flex;
+    gap: 30px;
+    align-items: flex-start;
+}
+.checkout-items {
+    flex: 1;
+    background: #fff;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+}
+.checkout-items h3 {
+    margin-bottom: 14px;
+}
+.checkout-form {
+    width: 320px;
+    background: #fff;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+}
+.checkout-form h3 {
+    margin-bottom: 14px;
+}
+
 .form-section-title {
     font-weight: 700;
     font-size: 14px;
@@ -137,9 +165,16 @@
     padding-bottom: 6px;
     border-bottom: 2px solid #f0e8dc;
 }
-.req { color: #e74c3c; }
-.addr-row { display: flex; gap: 12px; }
-.addr-row .form-group { flex: 1; }
+.req {
+    color: #e74c3c;
+}
+.addr-row {
+    display: flex;
+    gap: 12px;
+}
+.addr-row .form-group {
+    flex: 1;
+}
 
 .checkout-item {
     display: flex;
@@ -159,9 +194,17 @@
     object-fit: cover;
     border-radius: 6px;
 }
-.checkout-item-icon { font-size: 32px; }
-.checkout-item-name { font-weight: 600; font-size: 14px; }
-.checkout-item-meta { font-size: 12px; color: #888; }
+.checkout-item-icon {
+    font-size: 32px;
+}
+.checkout-item-name {
+    font-weight: 600;
+    font-size: 14px;
+}
+.checkout-item-meta {
+    font-size: 12px;
+    color: #888;
+}
 .checkout-item-right {
     display: flex;
     flex-direction: column;
@@ -170,7 +213,10 @@
     font-size: 14px;
     color: #666;
 }
-.checkout-item-right strong { color: #8b5e3c; font-size: 15px; }
+.checkout-item-right strong {
+    color: #8b5e3c;
+    font-size: 15px;
+}
 .checkout-total {
     display: flex;
     justify-content: space-between;
@@ -194,7 +240,9 @@
     cursor: pointer;
     transition: background 0.2s;
 }
-.btn-map:hover { background: #f0e0cc; }
+.btn-map:hover {
+    background: #f0e0cc;
+}
 
 #map {
     width: 100%;
@@ -203,17 +251,25 @@
     border: 1px solid #ddd;
     margin-bottom: 6px;
 }
-.map-hint { font-size: 12px; color: #888; margin-bottom: 4px; }
-#mapAddress { font-size: 13px; color: #555; min-height: 18px; }
+.map-hint {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 4px;
+}
+#mapAddress {
+    font-size: 13px;
+    color: #555;
+    min-height: 18px;
+}
+
 </style>
 
 <script>
-// Минимальная дата — завтра
+
 const tomorrow = new Date();
 tomorrow.setDate(tomorrow.getDate() + 1);
 document.getElementById('delivery_date').min = tomorrow.toISOString().split('T')[0];
 
-// Карта
 let map = null;
 let marker = null;
 

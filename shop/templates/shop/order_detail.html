@@ -142,29 +142,149 @@
 </div>
 
 <style>
-.order-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px; }
-.order-date { color:#888; font-size:14px; margin-top:4px; }
-.status-big { font-size:14px; padding:6px 16px; }
 
-.order-progress { margin-bottom:28px; overflow-x:auto; }
-.progress-steps { display:flex; align-items:center; min-width:500px; }
-.progress-step { display:flex; flex-direction:column; align-items:center; gap:6px; }
-.step-dot { width:16px; height:16px; border-radius:50%; background:#ddd; border:2px solid #ccc; }
-.progress-step.active .step-dot { background:#8b5e3c; border-color:#8b5e3c; }
-.step-label { font-size:11px; color:#aaa; white-space:nowrap; }
-.progress-step.active .step-label { color:#8b5e3c; font-weight:600; }
-.progress-line { flex:1; height:3px; background:#ddd; margin-bottom:20px; }
-.progress-line.active { background:#8b5e3c; }
+.order-detail-box {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+}
+.order-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+.order-table th {
+    background: #f9f0e6;
+    color: #5a3a1a;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 2px solid #e8d8c4;
+}
+.order-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #f0f0f0;
+}
+.order-table tr:hover td {
+    background: #fdf8f3;
+}
 
-.order-info-grid { display:flex; gap:16px; margin-bottom:24px; flex-wrap:wrap; }
-.order-info-card { display:flex; align-items:flex-start; gap:12px; background:#fdf8f3; border:1px solid #f0e8dc; border-radius:10px; padding:16px 20px; flex:1; min-width:200px; }
-.info-icon { font-size:24px; }
-.info-label { font-size:12px; color:#888; margin-bottom:4px; }
-.info-value { font-size:15px; font-weight:600; color:#333; }
-.price-color { color:#8b5e3c !important; font-size:20px !important; }
+.order-header {
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:24px;
+}
+.order-date {
+    color:#888;
+    font-size:14px;
+    margin-top:4px;
+}
+.status-big {
+    font-size:14px;
+    padding:6px 16px;
+}
 
-.order-actions { margin-top:24px; padding-top:20px; border-top:1px solid #f0f0f0; }
-.btn-danger-outline { padding:10px 22px; border:2px solid #c0392b; border-radius:7px; color:#c0392b; background:transparent; cursor:pointer; font-size:14px; font-weight:600; transition:all 0.2s; }
-.btn-danger-outline:hover { background:#c0392b; color:#fff; }
+.order-progress {
+    margin-bottom:28px;
+    overflow-x:auto;
+}
+.progress-steps {
+    display:flex;
+    align-items:center;
+    min-width:500px;
+}
+.progress-step {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+}
+.step-dot {
+    width:16px;
+    height:16px;
+    border-radius:50%;
+    background:#ddd;
+    border:2px solid #ccc;
+}
+.progress-step.active .step-dot {
+    background:#8b5e3c;
+    border-color:#8b5e3c;
+}
+.step-label {
+    font-size:11px;
+    color:#aaa;
+    white-space:nowrap;
+}
+.progress-step.active .step-label {
+    color:#8b5e3c;
+    font-weight:600;
+}
+.progress-line {
+    flex:1;
+    height:3px;
+    background:#ddd;
+    margin-bottom:20px;
+}
+.progress-line.active {
+    background:#8b5e3c;
+}
+
+.order-info-grid {
+    display:flex;
+    gap:16px;
+    margin-bottom:24px;
+    flex-wrap:wrap;
+}
+.order-info-card {
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    background:#fdf8f3;
+    border:1px solid #f0e8dc;
+    border-radius:10px;
+    padding:16px 20px;
+    flex:1;
+    min-width:200px;
+}
+.info-icon {
+    font-size:24px;
+}
+.info-label {
+    font-size:12px;
+    color:#888;
+    margin-bottom:4px;
+}
+.info-value {
+    font-size:15px;
+    font-weight:600;
+    color:#333;
+}
+.price-color {
+    color:#8b5e3c !important;
+    font-size:20px !important;
+}
+
+.order-actions {
+    margin-top:24px;
+    padding-top:20px;
+    border-top:1px solid #f0f0f0;
+}
+.btn-danger-outline {
+    padding:10px 22px;
+    border:2px solid #c0392b;
+    border-radius:7px;
+    color:#c0392b;
+    background:transparent;
+    cursor:pointer;
+    font-size:14px;
+    font-weight:600;
+    transition:all 0.2s;
+}
+.btn-danger-outline:hover {
+    background:#c0392b;
+    color:#fff;
+}
+
 </style>
 {% endblock %}
